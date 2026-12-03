@@ -1,0 +1,13 @@
+Figma прототипі (6-жұмыс)
+=========================
+Сілтеме: https://www.figma.com/proto/ВАШ_ФАЙЛ   <-- Figma-да жариялағаннан кейін осы жолды ауыстырыңыз
+
+Көру рұқсаты: "Anyone with the link can view" (сілтемесі бар кез келген адам көре алады)
+
+Сценарий (diagrams/03-activity.png бойынша), 10 экран + дизайн-жүйе:
+00-design-system → 01-login → (02-login-error) → 03-dashboard → 04-upload-resource → (05-upload-error)
+→ 06-translate-editor → 07-translate-approved → 08-package-signed → 09-campaign-new → 10-campaign-monitor
+
+Экрандардың PNG файлдары: diagrams/ui/
+Браузерде басып өтуге болатын HTML-прототип: diagrams/ui/prototype.html
+Figma-ға салу нұсқаулығы: docs/figma-guide.md
