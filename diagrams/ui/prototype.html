@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="kk"><head><meta charset="utf-8"><title>ECU LocOTA — прототип</title>
+<style>
+:root{
+  --c-primary:#C8102E; --c-primary-dark:#8F0B20; --c-side:#141B2B; --c-side-2:#1D2640; --c-ink:#1B2333; --c-muted:#6B7486;
+  --c-line:#E3E7EF; --c-bg:#F4F6FA; --c-ok:#1F8A4C; --c-ok-bg:#E3F4EA; --c-warn:#B7791F; --c-warn-bg:#FDF3E1; --c-err:#C53030; --c-err-bg:#FDE8E8;
+  --r:10px; --font:"DejaVu Sans","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box} body{margin:0;font-family:var(--font);color:var(--c-ink);background:#cfd4dc}
+.screen{width:1440px;height:900px;background:var(--c-bg);position:relative;overflow:hidden;display:none;margin:0 auto}
+.screen.on{display:flex}
+.side{width:240px;background:var(--c-side);color:#C9D1E3;padding:20px 0;flex-shrink:0}
+.logo{padding:0 22px 18px;border-bottom:1px solid #263048;margin-bottom:10px;font-size:20px;font-weight:700;color:#fff}
+.logo span{color:var(--c-primary)} .logo small{display:block;font-size:11px;color:#8B95AB;font-weight:400;margin-top:4px}
+.nav a{display:block;padding:11px 24px;color:#C9D1E3;text-decoration:none;font-size:14px;border-left:3px solid transparent}
+.nav a.act{background:var(--c-side-2);color:#fff;border-left-color:var(--c-primary)}
+.user{position:absolute;bottom:20px;left:22px;font-size:12px;color:#8B95AB} .user b{display:block;color:#fff;font-size:13px}
+main{flex:1;padding:28px 34px;overflow:hidden}
+h1{font-size:24px;margin:0 0 4px} .sub{color:var(--c-muted);margin:0 0 22px;font-size:14px}
+.card{background:#fff;border:1px solid var(--c-line);border-radius:var(--r);padding:20px 22px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--c-line);border-radius:var(--r);padding:16px 18px}
+.kpi b{font-size:28px;display:block} .kpi span{font-size:12px;color:var(--c-muted);text-transform:uppercase}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;border:1px solid var(--c-primary);background:var(--c-primary);color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:var(--font)}
+.btn:hover{background:var(--c-primary-dark)} .btn.sec{background:#fff;color:var(--c-primary)} .btn.ghost{background:#fff;color:var(--c-ink);border-color:#CFD6E3}
+.btn.dis{opacity:.4;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--c-muted);margin-bottom:14px}
+.input{padding:10px 12px;border:1px solid #CFD6E3;border-radius:8px;font-size:14px;color:var(--c-ink);background:#fff;font-family:var(--font)}
+.input.err{border-color:var(--c-err);background:#FFF7F7}
+.row{display:flex;gap:14px;align-items:flex-end}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{text-align:left;padding:10px;border-bottom:1px solid var(--c-line)}
+th{font-size:11px;color:var(--c-muted);text-transform:uppercase;background:#FAFBFD}
+.mono{font-family:"DejaVu Sans Mono",monospace;font-size:12px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#EDF0F5;color:#4A5568}
+.ok{background:var(--c-ok-bg);color:var(--c-ok)} .warn{background:var(--c-warn-bg);color:var(--c-warn)} .bad{background:var(--c-err-bg);color:var(--c-err)}
+.alert{padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:16px} .alert.e{background:var(--c-err-bg);color:var(--c-err)} .alert.s{background:var(--c-ok-bg);color:var(--c-ok)}
+.issue{color:var(--c-err);font-size:12px;margin-top:4px}
+.bar{height:8px;background:#EDF0F5;border-radius:6px;overflow:hidden;width:160px;display:inline-block;vertical-align:middle} .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c-primary),#F05A6E)}
+.login-wrap{width:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#141B2B,#2A1420)}
+.login{background:#fff;border-radius:16px;padding:36px 38px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login .input{width:100%}
+.step{position:absolute;top:14px;right:20px;background:rgba(20,27,43,.85);color:#fff;font-size:12px;padding:6px 12px;border-radius:20px}
+pre{background:#0F1626;color:#D6E2FF;padding:14px;border-radius:8px;font-size:12px;margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.drop{border:2px dashed #CFD6E3;border-radius:10px;padding:26px;text-align:center;color:var(--c-muted);background:#FAFBFD}
+.ds h3{font-size:14px;margin:0 0 10px;color:var(--c-muted);text-transform:uppercase;letter-spacing:.5px}
+.sw{display:flex;gap:12px;flex-wrap:wrap} .sw div{width:120px;font-size:12px} .sw i{display:block;height:56px;border-radius:8px;margin-bottom:6px;border:1px solid var(--c-line)}
+</style></head><body>
+
+<!-- 00 Дизайн-жүйе -->
+<section class="screen ds" id="s00"><main>
+<h1>ECU LocOTA — дизайн-жүйе</h1><p class="sub">Барлық экранда бірдей қолданылатын түстер, қаріптер және компоненттер</p>
+<div class="grid2"><div class="card"><h3>Түстер палитрасы</h3><div class="sw">
+<div><i style="background:#C8102E"></i>Primary<br><span class="mono">#C8102E</span></div><div><i style="background:#8F0B20"></i>Primary dark<br><span class="mono">#8F0B20</span></div>
+<div><i style="background:#141B2B"></i>Sidebar<br><span class="mono">#141B2B</span></div><div><i style="background:#1B2333"></i>Text<br><span class="mono">#1B2333</span></div>
+<div><i style="background:#6B7486"></i>Muted<br><span class="mono">#6B7486</span></div><div><i style="background:#F4F6FA"></i>Background<br><span class="mono">#F4F6FA</span></div>
+<div><i style="background:#1F8A4C"></i>Success<br><span class="mono">#1F8A4C</span></div><div><i style="background:#B7791F"></i>Warning<br><span class="mono">#B7791F</span></div>
+<div><i style="background:#C53030"></i>Error<br><span class="mono">#C53030</span></div><div><i style="background:#E3E7EF"></i>Line<br><span class="mono">#E3E7EF</span></div></div></div>
+<div class="card"><h3>Қаріптер (DejaVu Sans / Segoe UI)</h3>
+<div style="font-size:24px;font-weight:700">H1 — 24 / Bold</div><div style="font-size:16px;font-weight:700;margin:8px 0">H2 — 16 / Bold</div>
+<div style="font-size:14px">Body — 14 / Regular: Аударма редакторы, пакет, науқан</div><div style="font-size:12px;color:#6B7486;margin-top:6px">Caption — 12 / Regular, Muted</div>
+<div class="mono" style="margin-top:6px">Mono — 12: CHERY-T7P-IVI-A2 · sha256 c9d8…</div></div></div>
+<div class="grid2"><div class="card"><h3>Батырмалар</h3><div class="row"><span class="btn">Primary</span><span class="btn sec">Secondary</span><span class="btn ghost">Ghost</span><span class="btn dis">Disabled</span></div>
+<h3 style="margin-top:20px">Күй белгілері (badge)</h3><div class="row"><span class="badge ok">approved / installed</span><span class="badge warn">auto / offered</span><span class="badge bad">failed / rolled_back</span><span class="badge">new / pending</span></div></div>
+<div class="card"><h3>Енгізу өрістері</h3><div class="row"><label class="field" style="width:250px">Қалыпты<input class="input" value="engineer"></label><label class="field" style="width:250px">Қате<input class="input err" value="Қызмет көрсету еске салғышы"><span class="issue">⚠ ұзындығы 27 > 24</span></label></div>
+<h3>Карточка және хабарлама</h3><div class="alert s" style="margin:0 0 8px">✔ Сәтті әрекет хабары</div><div class="alert e" style="margin:0">✖ Қате хабары</div></div></div>
+</main></section>
+
+<!-- 01 Кіру -->
+<section class="screen on" id="s01"><div class="login-wrap"><div class="login">
+<div style="font-size:24px;font-weight:700">ECU <span style="color:var(--c-primary)">Loc</span>OTA</div>
+<p class="sub" style="margin:6px 0 20px">ЭБА бағдарламалық жасақтамасын жергіліктендіру және қорғалған қашықтан орнату жүйесі</p>
+<label class="field">Логин<input class="input" value="engineer"></label><label class="field">Құпиясөз<input class="input" type="password" value="password"></label>
+<span class="btn" style="width:100%;text-align:center" onclick="go('s03')">Кіру</span>
+<p style="text-align:center;font-size:12px;color:#6B7486;margin-top:14px"><a href="#" onclick="go('s02');return false" style="color:#6B7486">(қате құпиясөз сценарийі)</a></p>
+</div></div><div class="step">01 · Кіру</div></section>
+
+<!-- 02 Кіру қатесі -->
+<section class="screen" id="s02"><div class="login-wrap"><div class="login">
+<div style="font-size:24px;font-weight:700">ECU <span style="color:var(--c-primary)">Loc</span>OTA</div>
+<p class="sub" style="margin:6px 0 20px">ЭБА бағдарламалық жасақтамасын жергіліктендіру және қорғалған қашықтан орнату жүйесі</p>
+<div class="alert e">✖ Логин немесе құпиясөз қате</div>
+<label class="field">Логин<input class="input" value="engineer"></label><label class="field">Құпиясөз<input class="input err" type="password" value="wrongpass"></label>
+<span class="btn" style="width:100%;text-align:center" onclick="go('s03')">Кіру</span>
+<p style="font-size:12px;color:#6B7486;margin-top:14px">5 сәтсіз әрекеттен кейін тіркелгі 15 минутқа бұғатталады</p>
+</div></div><div class="step">02 · Кіру қатесі</div></section>
+
+<!-- SIDEBAR шаблоны JS арқылы қойылады -->
+<!-- 03 Бақылау тақтасы -->
+<section class="screen" id="s03" data-nav="0"><main>
+<h1>Бақылау тақтасы</h1><p class="sub">Жергіліктендіру мен OTA жаңартулардың жалпы күйі</p>
+<div class="kpis"><div class="kpi"><b>7</b><span>Көліктер</span></div><div class="kpi"><b>5</b><span>ЭБА түрлері</span></div><div class="kpi"><b>2</b><span>БЖ ресурстары</span></div><div class="kpi"><b>1</b><span>Қол қойылған пакет</span></div><div class="kpi"><b>0</b><span>Белсенді науқан</span></div></div>
+<div class="grid2"><div class="card"><h2>Аударма прогресі</h2><table><tr><th>БЖ</th><th>Тіл</th><th>Бекітілді</th></tr>
+<tr><td>Chery Tiggo 7 Pro<br><span class="mono">CHERY-T7P-IVI-A2 v2.4.0</span></td><td>Қазақша</td><td><span class="bar"><i style="width:0%"></i></span> 0/46</td></tr>
+<tr><td>Chery Tiggo 7 Pro<br><span class="mono">CHERY-T7P-IVI-A2 v2.4.0</span></td><td>Орысша</td><td><span class="bar"><i style="width:100%"></i></span> 46/46</td></tr></table></div>
+<div class="card"><h2>Жылдам әрекеттер</h2><span class="btn" onclick="go('s04')">⬆ Ресурс файлын жүктеу</span>&nbsp; <span class="btn ghost">OTA науқандары</span>
+<p class="sub" style="margin-top:18px">Соңғы оқиға: engineer · auth.login · 18:02</p></div></div>
+</main><div class="step">03 · Бақылау тақтасы</div></section>
+
+<!-- 04 Ресурс жүктеу -->
+<section class="screen" id="s04" data-nav="1"><main>
+<h1>Ресурс файлын жүктеу</h1><p class="sub">ЭБА бағдарламасынан алынған қытайша интерфейс жолдары (JSON)</p>
+<div class="card" style="max-width:820px"><div class="row"><label class="field" style="width:360px">ЭБА<select class="input"><option>Chery Tiggo 7 Pro — CHERY-T7P-IVI-A2</option></select></label><label class="field" style="width:160px">Нұсқа<input class="input" value="2.4.0"></label></div>
+<div class="drop">📄 <b>chery_tiggo7pro_ivi_v2.4.0_strings_zh.json</b><br>46 жол · 3.1 КБ · ecu_hw_id: CHERY-T7P-IVI-A2</div><br>
+<span class="btn" onclick="go('s06')">Жүктеу</span>&nbsp; <span class="btn ghost" onclick="go('s05')">Басқа блоктың файлын таңдау (қате сценарийі)</span></div>
+</main><div class="step">04 · Ресурс жүктеу</div></section>
+
+<!-- 05 Жүктеу қатесі -->
+<section class="screen" id="s05" data-nav="1"><main>
+<h1>Ресурс файлын жүктеу</h1><p class="sub">ЭБА бағдарламасынан алынған қытайша интерфейс жолдары (JSON)</p>
+<div class="alert e" style="max-width:820px">✖ Қате: Файл басқа блокқа арналған: HAVAL-JOL-IVI-C3 ≠ CHERY-T7P-IVI-A2. Жолдар импортталмады.</div>
+<div class="card" style="max-width:820px"><div class="row"><label class="field" style="width:360px">ЭБА<select class="input err"><option>Chery Tiggo 7 Pro — CHERY-T7P-IVI-A2</option></select></label><label class="field" style="width:160px">Нұсқа<input class="input" value="5.2.0"></label></div>
+<div class="drop" style="border-color:#C53030">📄 <b>haval_jolion_ivi_v5.2.0_strings_zh.json</b><br>ecu_hw_id: HAVAL-JOL-IVI-C3</div><br>
+<span class="btn" onclick="go('s04')">Басқа файл таңдау</span></div>
+</main><div class="step">05 · Жүктеу қатесі</div></section>
+
+<!-- 06 Аударма редакторы -->
+<section class="screen" id="s06" data-nav="1"><main>
+<h1>Аударма редакторы — Қазақша</h1><p class="sub">Chery Tiggo 7 Pro · <span class="mono">CHERY-T7P-IVI-A2</span> v2.4.0 · шрифт: <span class="mono">cjk+cyrillic-kk</span> · бекітілді 0/46</p>
+<div class="alert s">✔ Глоссарий бойынша 44 жол аударылды</div>
+<div class="card"><div class="row" style="margin-bottom:14px"><span class="btn ghost">Сақтау</span><span class="btn sec">Глоссарий бойынша автоаударма</span><span class="btn" onclick="go('s07')">Қатесіздерін бекіту</span></div>
+<table><tr><th style="width:20%">Кілт</th><th style="width:14%">Қытайша</th><th>Аударма</th><th style="width:8%">Ұзын.</th><th style="width:10%">Күйі</th></tr>
+<tr><td class="mono">camera.rear</td><td>倒车影像</td><td><input class="input" style="width:100%" value="Артқы камера"></td><td>12/16</td><td><span class="badge warn">auto</span></td></tr>
+<tr><td class="mono">light.ambient</td><td>氛围灯</td><td><input class="input err" style="width:100%" value=""><div class="issue">⚠ аударылмаған</div></td><td>0/16</td><td><span class="badge">new</span></td></tr>
+<tr><td class="mono">lock.child</td><td>儿童锁</td><td><input class="input err" style="width:100%" value=""><div class="issue">⚠ аударылмаған</div></td><td>0/16</td><td><span class="badge">new</span></td></tr>
+<tr><td class="mono">sys.update</td><td>系统更新</td><td><input class="input" style="width:100%" value="Жүйені жаңарту"></td><td>14/18</td><td><span class="badge warn">auto</span></td></tr>
+<tr><td class="mono">warn.seatbelt</td><td>请系好安全带</td><td><input class="input" style="width:100%" value="Белдікті тағыңыз"></td><td>16/20</td><td><span class="badge warn">auto</span></td></tr>
+<tr><td class="mono">warn.service</td><td>保养提醒</td><td><input class="input err" style="width:100%" value="Қызмет көрсету еске салғышы"><div class="issue">⚠ ұзындығы 27 > 24 (экранға сыймайды)</div></td><td>27/24</td><td><span class="badge warn">auto</span></td></tr>
+</table></div></main><div class="step">06 · Аударма редакторы</div></section>
+
+<!-- 07 Аударма бекітілді -->
+<section class="screen" id="s07" data-nav="1"><main>
+<h1>Chery Tiggo 7 Pro — IVI v2.4.0</h1><p class="sub mono">CHERY-T7P-IVI-A2 · шрифт: cjk+cyrillic-kk · файл: chery_tiggo7pro_ivi_v2.4.0_strings_zh.json</p>
+<div class="alert s">✔ 46 жол бекітілді. Қазақша аударма 100% дайын</div>
+<div class="card"><h2>Тілдер бойынша прогресс</h2><table><tr><th>Тіл</th><th>Барлығы</th><th>Жаңа</th><th>Авто</th><th>Тексерілді</th><th>Бекітілді</th><th>Прогресс</th><th></th></tr>
+<tr><td><b>Қазақша</b> (kk)</td><td>46</td><td>0</td><td>0</td><td>0</td><td>46</td><td><span class="bar"><i style="width:100%"></i></span> 100%</td><td><span class="btn" onclick="go('s08')">Пакет жинау</span></td></tr>
+<tr><td><b>Орысша</b> (ru)</td><td>46</td><td>0</td><td>0</td><td>0</td><td>46</td><td><span class="bar"><i style="width:100%"></i></span> 100%</td><td><span class="btn ghost">Пакет жинау</span></td></tr>
+<tr><td><b>Ағылшынша</b> (en)</td><td>46</td><td>46</td><td>0</td><td>0</td><td>0</td><td><span class="bar"><i style="width:0%"></i></span> 0%</td><td><span class="btn dis">Пакет жинау</span></td></tr></table></div>
+</main><div class="step">07 · Аударма бекітілді</div></section>
+
+<!-- 08 Қол қойылған пакет -->
+<section class="screen" id="s08" data-nav="2"><main>
+<h1>Пакет 2.4.0-kk.1</h1><p class="sub mono">CHERY-T7P-IVI-A2 · 1 502 байт · 2026-12-01 18:30</p>
+<div class="alert s">✔ Пакет жиналды және Ed25519 кілтімен қол қойылды</div>
+<div class="grid2"><div class="card"><h2>Тұтастықты тексеру</h2><p><span class="badge ok">✔ ЖАРАМДЫ</span> Қолтаңба мен хэш жарамды</p>
+<p class="mono">SHA-256: c9d82222…2222</p><p class="mono">Кілт ID: c47d10e95a3b2f68</p><p class="mono" style="word-break:break-all">Ed25519: MEUCIQ…kk2</p>
+<span class="btn ghost">Манифестті жүктеу</span>&nbsp; <span class="btn" onclick="go('s09')">OTA науқанын құру →</span></div>
+<div class="card"><h2>Манифест</h2><pre>{
+  "schema": 1,
+  "ecu_hw_id": "CHERY-T7P-IVI-A2",
+  "firmware_version": "2.4.0",
+  "package_version": "2.4.0-kk.1",
+  "lang": "kk",
+  "sha256": "c9d8…2222",
+  "size": 1502,
+  "expires_at": "2027-05-30T18:30:00+00:00",
+  "key_id": "c47d10e95a3b2f68"
+}</pre></div></div>
+</main><div class="step">08 · Қол қойылған пакет</div></section>
+
+<!-- 09 Науқан құру -->
+<section class="screen" id="s09" data-nav="3"><main>
+<h1>Жаңа OTA науқаны</h1><p class="sub">Науқан құрылғанда пакет сәйкес ЭБА орнатылған барлық көліктерге бағытталады</p>
+<div class="card" style="max-width:900px"><div class="row"><label class="field" style="width:380px">Атауы<input class="input" value="Tiggo 7 Pro — қазақша интерфейс"></label>
+<label class="field" style="width:320px">Пакет<select class="input"><option>2.4.0-kk.1 (CHERY-T7P-IVI-A2)</option></select></label></div>
+<h2>Мақсатты көліктер (автоматты таңдалды: 3)</h2><table><tr><th>VIN</th><th>Иесі</th><th>IVI нұсқасы</th><th>Тілі</th></tr>
+<tr><td class="mono">LVVDB21B5PD000101</td><td>Сейітов Е.</td><td>2.3.0</td><td>zh</td></tr><tr><td class="mono">LVVDB21B7PD000102</td><td>Мұратова А.</td><td>2.3.0</td><td>zh</td></tr><tr><td class="mono">LVVDB21B9PD000103</td><td>Жұмабаев Т.</td><td>2.2.5</td><td>zh</td></tr></table><br>
+<span class="btn" onclick="go('s10')">Іске қосу</span>&nbsp; <span class="btn ghost">Болдырмау</span></div>
+</main><div class="step">09 · Науқан құру</div></section>
+
+<!-- 10 Науқанды бақылау -->
+<section class="screen" id="s10" data-nav="3"><main>
+<h1>Tiggo 7 Pro — қазақша интерфейс</h1><p class="sub">Пакет <span class="mono">2.4.0-kk.1</span> · SHA-256 <span class="mono">c9d82222…</span> · күйі <span class="badge ok">active</span></p>
+<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><b>3</b><span>Көлік</span></div><div class="kpi"><b style="color:#1F8A4C">1</b><span>Орнатылды</span></div><div class="kpi"><b style="color:#C53030">1</b><span>Қабылданбады</span></div><div class="kpi"><b style="color:#C53030">1</b><span>Кері қайтарылды</span></div></div>
+<div class="row" style="margin-bottom:14px"><span class="btn ghost" onclick="go('s01')">Тоқтата тұру</span><span class="btn ghost">Жалғастыру</span><span class="btn ghost">Аяқтау</span></div>
+<div class="card"><table><tr><th>VIN</th><th>Иесі</th><th>Күйі</th><th>Хабарлама</th><th>Жаңартылды</th></tr>
+<tr><td class="mono">LVVDB21B5PD000101</td><td>Сейітов Е.</td><td><span class="badge ok">installed</span></td><td>slot B OK</td><td class="mono">2026-12-02 17:41</td></tr>
+<tr><td class="mono">LVVDB21B7PD000102</td><td>Мұратова А.</td><td><span class="badge bad">failed</span></td><td>SHA-256 сәйкес емес — пакет өзгертілген</td><td class="mono">2026-12-02 08:16</td></tr>
+<tr><td class="mono">LVVDB21B9PD000103</td><td>Жұмабаев Т.</td><td><span class="badge bad">rolled_back</span></td><td>self-test: интерфейс ресурстары жүктелмеді</td><td class="mono">2026-12-01 19:06</td></tr></table></div>
+</main><div class="step">10 · Науқанды бақылау</div></section>
+
+<script>
+const NAV=["📊 Бақылау тақтасы","🌐 Жергіліктендіру","📦 Қол қойылған пакеттер","📡 OTA науқандары","🚗 Модельдер мен ЭБА","🔑 Көліктер","🛡 Қауіпсіздік","📜 Аудит журналы"];
+document.querySelectorAll('.screen[data-nav]').forEach(s=>{
+  const a=+s.dataset.nav; const side=document.createElement('nav'); side.className='side';
+  side.innerHTML='<div class="logo">ECU <span>Loc</span>OTA<small>Қытай автомобильдері ЭБА-сын жергіліктендіру және қорғалған OTA</small></div><div class="nav">'+
+    NAV.map((n,i)=>`<a class="${i===a?'act':''}" href="#" onclick="go('${['s03','s04','s08','s09'][i]||'s03'}');return false">${n}</a>`).join('')+
+    '</div><div class="user"><b>Инженер Д. Ахмет</b>Инженер · Шығу</div>';
+  s.insertBefore(side,s.firstChild); s.style.position='relative';
+});
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');window.scrollTo(0,0)}
+if(location.hash) go(location.hash.slice(1));
+</script>
+</body></html>

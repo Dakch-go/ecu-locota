@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "▶ Сайтты іске қосу (run.py)", "type": "debugpy", "request": "launch",
+      "program": "${workspaceFolder}/src/run.py", "cwd": "${workspaceFolder}/src", "console": "integratedTerminal" },
+    { "name": "🚗 Көлік агенті — сәтті орнату", "type": "debugpy", "request": "launch",
+      "program": "${workspaceFolder}/src/agent/vehicle_agent.py", "args": ["--vin", "LVVDB21B5PD000101"],
+      "cwd": "${workspaceFolder}/src", "console": "integratedTerminal" },
+    { "name": "🧪 Тесттер (pytest)", "type": "debugpy", "request": "launch", "module": "pytest",
+      "args": ["-v"], "cwd": "${workspaceFolder}/src", "console": "integratedTerminal" }
+  ]
+}
